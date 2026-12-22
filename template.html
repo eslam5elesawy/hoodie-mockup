@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width">
+<title>موك أب الهدوم</title>
+<style>
+:root{--room:#17181a;--panel:#1f2023;--field:#28292d;--ink:#e9ebe8;--dim:#8f948f;--mark:#6a9e7c;--line:#2f3135;--pick:#ffd23f}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--room);color:var(--ink);font:13px/1.5 "SF Arabic","Geeza Pro","Segoe UI",Tahoma,sans-serif;height:100dvh;display:grid;grid-template:auto minmax(0,1fr)/310px minmax(0,1.15fr) minmax(0,1fr)}
+header{grid-column:1/-1;display:flex;align-items:center;gap:8px;padding:6px 14px;background:var(--panel);border-bottom:1px solid var(--line)}
+h1{font-size:16px;margin:0 0 0 12px;white-space:nowrap;display:flex;align-items:center;gap:8px}h1::before{content:'';width:18px;height:18px;border:2px dashed var(--mark);border-radius:4px}h2{font-size:13px;margin:0 0 8px}
+.gap{flex:1}
+button,select,textarea,.file{font:inherit;color:inherit;background:var(--field);border:1px solid var(--line);border-radius:7px;min-height:32px;padding:4px 12px;cursor:pointer;text-align:center}
+select,textarea{width:100%;text-align:start}textarea{cursor:text;resize:vertical}header select{width:auto}
+button:hover:not(:disabled),.file:hover,select:hover{border-color:var(--dim)}button:disabled{opacity:.4;cursor:default}
+.main{background:var(--mark);color:#fff;border-color:var(--mark);font-weight:600}.seg{display:flex;background:var(--field);border-radius:8px;padding:2px;gap:2px}.seg button{border:0;background:none;min-height:28px;color:var(--dim)}.seg [aria-pressed=true]{background:#3a3c41;color:var(--ink)}
+:focus-visible,.file:focus-within{outline:2px solid var(--mark);outline-offset:2px}.main:focus-visible{outline-color:var(--ink)}
+.file{display:block}.file input{position:absolute;opacity:0;width:1px;height:1px}
+.side{background:var(--panel);display:flex;flex-direction:column;border-inline-end:1px solid var(--line)}
+[role=tablist]{display:flex;border-bottom:1px solid var(--line)}[role=tab]{flex:1;background:none;border:0;border-bottom:2px solid transparent;border-radius:0;color:var(--dim)}[role=tab][aria-selected=true]{color:var(--ink);border-color:var(--mark)}[role=tab]{min-height:40px}
+[role=tabpanel]{padding:16px;overflow-y:auto;display:grid;gap:20px;align-content:start;flex:1}
+fieldset{border:0;padding:0;margin:0;display:grid;gap:10px}fieldset:disabled{opacity:.4}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.range{display:grid;grid-template-columns:1fr auto}.range output{color:var(--dim)}.range input{grid-column:1/-1;width:100%;height:24px;margin:0;accent-color:var(--mark)}
+.pick{display:flex;justify-content:space-between;align-items:center;min-height:38px}input[type=color]{width:52px;height:30px;padding:0;border:1px solid var(--line);background:none;cursor:pointer}
+#layers{display:grid;gap:4px;margin-bottom:12px}#layers div{display:flex;gap:4px}#layers button{min-height:32px;padding:2px 9px;background:none;border-color:transparent;color:var(--dim)}#layers button:first-child{flex:1;text-align:start;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}#layers [aria-pressed=true]{border-color:var(--mark)}
+#swatches{display:flex;flex-wrap:wrap;gap:8px}#swatches button{min-height:0;width:24px;height:24px;padding:0;border-radius:50%;border-color:#ffffff30}#swatches [aria-pressed=true]{outline:2px solid var(--mark);outline-offset:2px}
+.show .row>*{flex:none}p{margin:0}.hint,#dpi{color:var(--dim);font-size:13px}#dpi.bad,#msg{color:var(--pick)}#msg{padding:0 16px}#msg:not(:empty){padding:8px 16px}
+.show{display:grid;grid-template-rows:minmax(0,1fr) auto auto;gap:10px;padding:16px;justify-items:center;background:radial-gradient(circle at 50% 40%,#2a2c2f,#1a1b1d 70%)}.show .row{background:#1f2023e0;border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px}.show .row button{border:0;background:none;min-height:28px;color:var(--dim)}.show .row button:hover{color:var(--ink)}
+#stage{display:grid;place-items:center;overflow:hidden;width:100%;height:100%}#view{display:block;touch-action:none;border-radius:6px;box-shadow:0 18px 50px #0008}#view{cursor:grab}
+.pattern{padding:16px;background:#232427;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;border-inline-start:1px solid var(--line)}
+#flat{width:min(100%,100dvh - 150px);aspect-ratio:1;touch-action:none;cursor:move;display:block}
+body.solo3d{grid-template-columns:310px minmax(0,1fr)}body.solo3d .pattern{display:none!important}body.soloflat{grid-template-columns:310px 0 minmax(0,1fr)}body.soloflat .show{visibility:hidden;padding:0}
+@media(max-width:1000px){body{height:auto;grid-template:none/minmax(0,1fr)!important}header{flex-wrap:wrap}.gap{display:none}.show{order:1;padding:12px}#stage{height:62vh}.pattern{order:2;border:0}.side{order:3;border:0}#flat{width:100%}}
+</style></head><body>
+<header><h1>موك أب الهدوم</h1>
+  <div class="seg" role="group" aria-label="العرض"><button type="button" data-layout="soloflat" aria-pressed="false">الباترون</button><button type="button" data-layout="" aria-pressed="true">الاتنين</button><button type="button" data-layout="solo3d" aria-pressed="false">3D</button></div><button type="button" id="undo">تراجع</button><button type="button" id="redo">إعادة</button><span class="gap"></span>
+  <label class="file">افتح مشروع<input id="open" type="file" accept=".json,application/json"></label><button type="button" id="keep">احفظ المشروع</button>
+  <button type="button" id="save" class="main">نزّل الصورة</button></header>
+<section class="side">
+  <div role="tablist"><button type="button" role="tab" data-tab="design" aria-selected="true">التصميم</button><button type="button" role="tab" data-tab="fabric" aria-selected="false">القماش</button><button type="button" role="tab" data-tab="scenery" aria-selected="false">المشهد</button><button type="button" role="tab" data-tab="export" aria-selected="false">الملفات</button></div>
+  <p id="msg" role="status"></p>
+  <div role="tabpanel" id="design">
+    <fieldset><label>المكان<select id="place"></select></label>
+      <div class="row"><label class="file">ارفع صورة<input id="file" type="file" accept="image/*" multiple></label><button type="button" id="text">زوّد نص</button></div></fieldset>
+    <section><h2>الطبقات</h2><div id="layers"></div><p id="empty" class="hint" hidden>مفيش تصاميم لسه. اختار المكان وارفع صورة.</p>
+      <fieldset id="edit" disabled>
+        <div id="lettering" hidden><fieldset><textarea id="words" rows="2" aria-label="النص"></textarea><div class="row"><select id="font" aria-label="الخط"></select><label class="pick">لونه<input id="ink" type="color"></label></div></fieldset></div>
+        <label class="range">المقاس<output id="wOut"></output><input id="w" type="range" min="2" max="120" step=".5"></label>
+        <label class="range">الدوران<output id="rotOut"></output><input id="rot" type="range" min="-180" max="180"></label>
+        <label class="range">الشفافية<output id="alphaOut"></output><input id="alpha" type="range" min=".1" max="1" step=".05"></label>
+        <p id="dpi"></p>
+        <div class="row"><button type="button" id="center">في النص</button><button type="button" id="flip">اقلب</button><button type="button" id="del">امسح</button></div>
+        <button type="button" id="copy">انسخه للمكان المختار فوق</button></fieldset></section>
+    <button type="button" id="clear">امسح كل التصاميم</button></div>
+  <div role="tabpanel" id="fabric" hidden>
+    <section><h2>اللون</h2><div id="swatches"></div><label class="pick">لون تاني<input id="color" type="color"></label></section>
+    <fieldset><label>الخامة<select id="material"></select></label>
+      <label class="range">الكرمشة<input id="wrinkles" type="range" min="0" max="1" step=".05"></label>
+      <label class="range">بروز النسيج<input id="texture" type="range" min="0" max="1" step=".05"></label></fieldset></div>
+  <div role="tabpanel" id="scenery" hidden>
+    <fieldset><label>ضوء الخلفية<select id="scene"></select></label>
+      <label class="pick">لون الخلفية<input id="bg" type="color"></label><button type="button" id="match">خليها من لون القماش</button>
+      <button type="button" id="side">اقلب ناحية الضوء</button>
+      <label class="range">سطوع القطعة<input id="gain" type="range" min=".6" max="1.8" step=".05"></label></fieldset></div>
+  <div role="tabpanel" id="export" hidden>
+    <fieldset><label>مقاس الصورة<select id="format"><option value="2160x2700">بوست 4:5</option><option value="2160x2160">مربع 1:1</option><option value="2160x3840">ستوري وريلز 9:16</option><option value="2048x1152">عرض 16:9</option></select></label>
+      <button type="button" id="angles">نزّل 3 زوايا (ZIP)</button></fieldset>
+    <section><h2>للمطبعة</h2><fieldset><p class="hint">كل تصميم في ملف لوحده بمقاسه الحقيقي ودقة 300 DPI، ومعاهم ورقة مواصفات بالأماكن والمقاسات.</p><button type="button" id="print">نزّل ملفات الطباعة (ZIP)</button></fieldset></section></div>
+</section>
+<main class="show"><div id="stage"><canvas id="view" aria-label="القطعة ثلاثية الأبعاد"></canvas></div>
+  <div class="row"><button type="button" data-view="front">قدام</button><button type="button" data-view="angle">جنب</button><button type="button" data-view="back">ضهر</button><button type="button" data-view="sleeve">الكم</button><button type="button" data-view="collar">الكابيشو</button></div>
+  <p class="hint">اسحب التصميم على القطعة نفسها عشان تحركه، أو اسحب أي حتة فاضية عشان تلفها.</p></main>
+<section class="pattern"><canvas id="flat" tabindex="0" aria-label="الباترون المفرود، الأسهم بتحرك التصميم المختار"></canvas><p class="hint">الباترون بالسنتيمتر. اسحب عشان تحرك، والنقطة الخضرا عشان تكبّر.</p></section>
+<script>/*APP*/</script></body></html>
