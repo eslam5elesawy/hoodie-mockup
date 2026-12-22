@@ -5,6 +5,9 @@ import { scanned, grain, relief, weave, MATERIALS, SCENES, backdrop } from './cl
 import { zip, dpi300 } from './files.js'
 import scan from './assets/hoodie-scan.bin'
 import scanDetail from './assets/hoodie-scan.jpg'
+import tee from './assets/tee-scan.bin'
+import teeDetail from './assets/tee-scan.jpg'
+import teeCuts from './assets/tee-shapes.json'
 
 const $ = id => document.getElementById(id)
 // the scanned hoodie's cutting shapes, drafted over the unfolded model. draft: [x, y] is a straight cut, [cx, cy, x, y] a curved one; fold: the right half, mirrored
@@ -12,16 +15,24 @@ const draft = (...s) => s.reduce((r, q) => { const [x, y] = r.at(-1) ?? []; if (
 const fold = (mid, ...s) => { const h = draft(...s); return [...h.map(([x, y]) => [mid + x, y]), ...h.reverse().map(([x, y]) => [mid - x, y])] }
 const sleeve = (mid, y) => fold(mid, [0, y], [15.5, y, 20.5, y + 14], [12.5, y + 57]), hood = draft([120, 84], [139, 99, 164.5, 104.5], [164.5, 106], [140, 109, 119, 113.5], [110, 113.5], [105.5, 111, 108, 103], [111, 94, 120, 84])
 const cuts = { front: fold(41.5, [0, 12], [8, 11.5, 18, 3.5], [21, 3.2], [31, 6.5, 38.5, 14], [31, 24, 27.5, 31], [36.5, 56, 36.5, 80]), back: fold(123, [0, 17], [13, 17.5, 23.5, 4.5], [38.5, 16.5], [30, 24, 25.8, 32], [28.5, 62, 27.5, 80]), sleeveL: sleeve(28, 88), sleeveR: sleeve(80, 86.5), hoodL: hood, hoodR: hood.map(([x, y]) => [272 - x, y + 35.7]).reverse() }
-const RIBS = [['أسورة يمين', 17.5, 146.5, 21, 7], ['أسورة شمال', 69.5, 146.5, 21, 7], ['أستك الوسط', 3, 157, 101, 7]] // shown so the pattern is complete; knitted, so nothing prints there
+// ribs: knitted bands, shown so the pattern is complete; nothing prints there
 // places: centre (cm on the pattern) and default width (cm). views: camera position, target.
-const CM = 165, pieces = { ...Object.fromEntries(Object.entries(cuts).map(([k, poly]) => [k, { poly }])), pocket: { poly: [[27.3, 51.7], [56.6, 51.7], [62, 67.5], [59.7, 80], [24.3, 80], [21.7, 67.5]] } } // CM: the whole print sheet
-const g = {
+const CM = 165, whole = c => Object.fromEntries(Object.entries(c).map(([k, poly]) => [k, { poly }])) // CM: the whole print sheet
+const GARMENTS = {
+  scan: { name: 'هودي', mesh: scan, detail: scanDetail, pieces: { ...whole(cuts), pocket: { poly: [[27.3, 51.7], [56.6, 51.7], [62, 67.5], [59.7, 80], [24.3, 80], [21.7, 67.5]] } }, ribs: [['أسورة يمين', 17.5, 146.5, 21, 7], ['أسورة شمال', 69.5, 146.5, 21, 7], ['أستك الوسط', 3, 157, 101, 7]],
     places: { front: ['الصدر', 41.5, 29.5, 30], back: ['الضهر', 123, 48.5, 32], sleeveL: ['الكم اليمين', 28, 108, 12], sleeveR: ['الكم الشمال', 80, 108, 12], hoodL: ['الكابيشو يمين', 135, 102, 12], hoodR: ['الكابيشو شمال', 137, 137, 12], pocket: ['الجيب', 41.5, 66, 16] },
     zones: [[0, 0, 82, 82.3], [82, 0, 165, 82.3], [0, 82.3, 56, 165], [56, 82.3, 107, 165], [107, 82.3, 165, 117], [107, 117, 165, 165]], // a print stays on the piece its middle is on
-    views: { front: [0, 4, 200, 0, 0, 0], angle: [92, 11, 184, 0, 0, 0], back: [0, 4, -200, 0, 0, 0], sleeve: [222, 14, 62, 4, 0, 0], collar: [-40, 62, 98, 0, 28, 2] } }
-// where prints sat on the garments this program used to have, so their saved projects still open
-const FORMER = { photo: { front: [30, 19], back: [90, 38] }, photoTee: { front: [30, 24], back: [90, 27] }, tee: { front: [30, 76], back: [90, 76], sleeveL: [30, 24], sleeveR: [90, 24], neck: [60, 4.75] },
-  hoodie: { front: [31, 103.5], back: [93, 113], sleeveL: [23.3, 36], sleeveR: [69.7, 36], hoodL: [109, 22], hoodR: [133.4, 22], pocket: [119, 58] } }
+    neck: 'الكابيشو',
+    views: { front: [0, 4, 200, 0, 0, 0], angle: [92, 11, 184, 0, 0, 0], back: [0, 4, -200, 0, 0, 0], sleeve: [222, 14, 62, 4, 0, 0], collar: [-40, 62, 98, 0, 28, 2] } },
+  shirt: { name: 'تيشيرت', mesh: tee, detail: teeDetail, pieces: whole(teeCuts), ribs: [['الياقة', 57, 148, 51, 3.5]],
+    places: { front: ['الصدر', 41.2, 34, 32], back: ['الضهر', 123.2, 32, 34], sleeveL: ['الكم اليمين', 40, 118, 14], sleeveR: ['الكم الشمال', 122, 118, 14] },
+    zones: [[0, 0, 82.5, 95], [82.5, 0, 165, 95], [0, 95, 81, 165], [81, 95, 165, 165]],
+    neck: 'الرقبة',
+    views: { front: [0, 4, 190, 0, 1.5, 0], angle: [-98, 26, 158, 0, 1.5, 0], back: [0, 4, -190, 0, 1.5, 0], sleeve: [170, 22, 66, 8, 4, 0], collar: [-26, 74, 92, 0, 32, 0] } } }
+let kind = 'scan', g = GARMENTS[kind]
+// where prints sat on the garments this program used to have, so their saved projects still open. to: what they open as
+const FORMER = { photo: { to: 'scan', front: [30, 19], back: [90, 38] }, photoTee: { to: 'shirt', front: [30, 24], back: [90, 27] }, tee: { to: 'shirt', front: [30, 76], back: [90, 76], sleeveL: [30, 24], sleeveR: [90, 24], neck: [60, 4.75] },
+  hoodie: { to: 'scan', front: [31, 103.5], back: [93, 113], sleeveL: [23.3, 36], sleeveR: [69.7, 36], hoodL: [109, 22], hoodR: [133.4, 22], pocket: [119, 58] } }
 const FONTS = { 'عريض': '900 400px "SF Arabic","Geeza Pro","Segoe UI",Tahoma,sans-serif', 'كوفي': '700 400px "Al Nile","Diwan Kufi","KufiStandardGK",Tahoma,sans-serif', 'نسخ': '700 400px "Al Bayan","Traditional Arabic","Times New Roman",serif', 'Impact': '400 400px Impact,"Arial Black",sans-serif' }
 const state = { color: '#2f6f94', bg: '#a09890', scene: 'beam', side: -1, gain: 1, material: 'fleece', wrinkles: .25, texture: .35, layers: [], sel: -1 }
 const sel = () => state.layers[state.sel]
@@ -29,7 +40,7 @@ const sel = () => state.layers[state.sel]
 // ---------- pattern texture: the flat pattern IS the 3D texture ----------
 const atlas = document.createElement('canvas'); atlas.width = atlas.height = 4096
 const actx = atlas.getContext('2d'), mix = a => isDark(state.color) ? `rgba(255,255,255,${a})` : `rgba(0,0,0,${a})`
-const shape = pts => new Path2D('M' + pts.map(q => q.join(' ')).join('L') + 'Z'), paths = Object.fromEntries(Object.entries(pieces).map(([k, p]) => [k, shape(p.poly)]))
+const shape = pts => new Path2D('M' + pts.map(q => q.join(' ')).join('L') + 'Z'); for (const q of Object.values(GARMENTS)) q.paths = Object.fromEntries(Object.entries(q.pieces).map(([k, p]) => [k, shape(p.poly)]))
 const isDark = c => { const n = parseInt(c.slice(1), 16); return (n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11 < 90 }
 function drawLayer(c, l) {
   c.save(); const zone = g.zones.find(([x, y, X, Y]) => l.x >= x && l.x < X && l.y >= y && l.y < Y); if (zone) { const [x, y, X, Y] = zone; c.beginPath(); c.rect(x, y, X - x, Y - y); c.clip() }
@@ -58,7 +69,8 @@ const BUMP = THREE.ShaderChunk.bumpmap_pars_fragment.replace(/vec2 dHdxy_fwd\(\)
   float seam(float cm) { cm = abs(cm); return smoothstep(.2, .05, abs(cm - .22)) * .35 - smoothstep(.13, .03, cm); } // the hood's centre seam, inside
   float tall(vec2 p, float r) { return bumpScale * texture2D(bumpMap, p).x + (vRib.y > 1.5 ? .05 * seam(r) : mix(.3 * (texture2D(detail, p / uvScale).g - .8) * (1. - clamp(vRib.x, 0., 1.)), .11 * ridge(r), vRib.y)); }
   vec2 dHdxy_fwd() { float h = tall(vBumpMapUv, vRib.x); return vec2(tall(vBumpMapUv + dFdx(vBumpMapUv), vRib.x + dFdx(vRib.x)) - h, tall(vBumpMapUv + dFdy(vBumpMapUv), vRib.x + dFdy(vRib.x)) - h); }`)
-const scanMap = new THREE.TextureLoader().load(scanDetail, () => update()); scanMap.anisotropy = 8; const detail = { value: scanMap }, SPREAD = CM / 36 // how often the 36 cm knit repeats across the sheet
+for (const q of Object.values(GARMENTS)) { q.map = new THREE.TextureLoader().load(q.detail, () => update()); q.map.anisotropy = 8; q.shape = scanned(q.mesh) }
+const detail = { value: g.map }, SPREAD = CM / 36 // how often the 36 cm knit repeats across the sheet
 relief.channel = 1; relief.repeat.setScalar(SPREAD)
 for (const m of [quick, fine]) m.onBeforeCompile = s => { s.uniforms.detail = detail // multiplies seams and stitches into the dye; .8 in the picture = unchanged
   s.vertexShader = 'attribute vec2 rib; varying vec2 vRib;\n' + s.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\nvRib = vec2(rib.x / 100., rib.y);')
@@ -67,7 +79,7 @@ for (const m of [quick, fine]) m.onBeforeCompile = s => { s.uniforms.detail = de
     diffuseColor.rgb *= 1. + .5 * (texture2D(bumpMap, vBumpMapUv).x - texture2D(bumpMap, vBumpMapUv, 2.).x);`)
     .replace('#include <bumpmap_pars_fragment>', BUMP) }
 { const was = quick.onBeforeCompile; quick.onBeforeCompile = s => { was(s); s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', '').replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= mix(1., vColor.r, .4);') } } // baked occlusion only dims the light that comes from all around
-const outer = new THREE.Mesh(scanned(scan), quick); outer.castShadow = outer.receiveShadow = true; quick.shadowSide = fine.shadowSide = THREE.DoubleSide; scene.add(outer)
+const outer = new THREE.Mesh(g.shape, quick); outer.castShadow = outer.receiveShadow = true; quick.shadowSide = fine.shadowSide = THREE.DoubleSide; scene.add(outer)
 const eyelets = new THREE.Group(); scene.add(eyelets) // metal rings on the scanned hoodie, near where export-scan.py finds them, then nudged by eye
 for (const [p, d] of [[[-4.7, 27.7, 13.35], [-0.19, -0.41, 0.89]], [[5.4, 27.7, 13.7], [0.31, -0.49, 0.81]]]) {
   const ring = new THREE.Mesh(new THREE.TorusGeometry(.62, .19, 16, 48), new THREE.MeshStandardMaterial({ color: '#b9b9b6', metalness: .55, roughness: .38 })), hole = new THREE.Mesh(new THREE.CircleGeometry(.6, 32), new THREE.MeshBasicMaterial({ color: '#0a0a0a' }))
@@ -83,6 +95,17 @@ function paintCloth() {
 }
 function look(v) { const [x, y, z, a, b, c] = g.views[v]; camera.position.set(x, y, z); orbit.target.set(a, b, c); orbit.update() }
 const nearest = (l, P) => Object.keys(P).reduce((a, b) => Math.hypot(l.x - P[a][1], l.y - P[a][2]) <= Math.hypot(l.x - P[b][1], l.y - P[b][2]) ? a : b)
+// Switching garment keeps each print at the same spot of the same piece; prints on a piece the other one lacks wait for its return
+let parked = { scan: [], shirt: [] }
+function wear(next) {
+  const old = g.places, was = sel(), to = GARMENTS[next].places, keep = []
+  for (const l of state.layers) { const k = nearest(l, old); if (to[k]) { l.x += to[k][1] - old[k][1]; l.y += to[k][2] - old[k][2]; keep.push(l) } else parked[kind].push(l) }
+  state.layers = [...keep, ...parked[next]]; parked[next] = []; state.sel = state.layers.indexOf(was); dress(next)
+}
+function dress(next) {
+  kind = next; g = GARMENTS[kind]; $('kind').value = kind; outer.geometry = g.shape; detail.value = g.map; eyelets.visible = kind === 'scan'; document.querySelector('[data-view=collar]').textContent = g.neck
+  const place = $('place').value; $('place').replaceChildren(...Object.entries(g.places).map(([k, p]) => new Option(p[0], k))); $('place').value = g.places[place] ? place : 'front'; look('front'); update()
+}
 const format = () => $('format').value.split('x').map(Number)
 function lens(aspect) { camera.aspect = aspect; camera.fov = 2 * Math.atan(Math.tan(12 * Math.PI / 180) * Math.max(1, 1.02 / aspect)) * 180 / Math.PI; camera.updateProjectionMatrix() }
 function resize() {
@@ -118,12 +141,12 @@ const size = l => `عرض ${l.w.toFixed(1)} × طول ${(l.w * l.ratio).toFixed(
 function label(c, text, x, y, h, color) { c.font = `600 ${h}px "SF Arabic","Geeza Pro","Segoe UI",Tahoma,sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.direction = 'rtl'; c.fillStyle = color; c.fillText(text, x, y) }
 const inset = (p, d) => p.filter((q, i) => Math.hypot(q[0] - p.at(i - 1)[0], q[1] - p.at(i - 1)[1]) > .01).map((q, i, r) => { const s = r.at(i - 1), t = r[(i + 1) % r.length], n = (a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(a[1] - b[1]) / l, (b[0] - a[0]) / l] }, [e, f] = [n(s, q), n(q, t)], k = d / Math.max(.4, 1 + e[0] * f[0] + e[1] * f[1]); return [q[0] + (e[0] + f[0]) * k, q[1] + (e[1] + f[1]) * k] }) // moved `d` cm inwards, clockwise outlines
 function drawPattern(c) { // in cm
-  const all = new Path2D(); for (const k in paths) if (k !== 'pocket') all.addPath(paths[k])
+  const { paths } = g, all = new Path2D(); for (const k in paths) if (k !== 'pocket') all.addPath(paths[k])
   c.save(); c.clip(all); c.drawImage(atlas, 0, 0, CM, CM); c.restore(); c.lineJoin = 'round'
-  c.save(); c.clip(all); c.strokeStyle = mix(.4); c.lineWidth = .16; c.setLineDash([.9, .5]); for (const p of Object.values(cuts)) c.stroke(shape(inset(p, 1.2))); c.setLineDash([]) // sewing line
-    c.clip(paths.pocket); if (scanMap.image) { c.globalCompositeOperation = 'multiply'; c.filter = 'brightness(1.25)'; c.drawImage(scanMap.image, 0, 0, CM, CM) } c.restore() // the pocket's own stitching
-    for (const [, x, y, w, h] of RIBS) { c.fillStyle = state.color; c.fillRect(x, y, w, h); c.strokeStyle = mix(.18); line(c, .2, Array.from({ length: Math.round(w / .8) }, (_, i) => [x + .4 + i * .8, y, x + .4 + i * .8, y + h])); all.rect(x, y, w, h) }
-  c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = .25; c.stroke(all); c.stroke(paths.pocket)
+  c.save(); c.clip(all); c.strokeStyle = mix(.4); c.lineWidth = .16; c.setLineDash([.9, .5]); for (const k in paths) if (k !== 'pocket') c.stroke(shape(inset(g.pieces[k].poly, 1.2))); c.setLineDash([]) // sewing line
+    if (paths.pocket) c.clip(paths.pocket); if (paths.pocket && g.map.image) { c.globalCompositeOperation = 'multiply'; c.filter = 'brightness(1.25)'; c.drawImage(g.map.image, 0, 0, CM, CM) } c.restore() // the pocket's own stitching
+    for (const [, x, y, w, h] of g.ribs) { c.fillStyle = state.color; c.fillRect(x, y, w, h); c.strokeStyle = mix(.18); line(c, .2, Array.from({ length: Math.round(w / .8) }, (_, i) => [x + .4 + i * .8, y, x + .4 + i * .8, y + h])); all.rect(x, y, w, h) }
+  c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = .25; c.stroke(all); if (paths.pocket) c.stroke(paths.pocket)
 }
 function drawFlat() {
   const dpr = Math.min(devicePixelRatio, 2), px = Math.round(flat.clientWidth * dpr); if (!px) return
@@ -132,9 +155,9 @@ function drawFlat() {
   c.strokeStyle = '#777b82'; c.lineWidth = dpr
   for (let v = 0; v <= CM; v += 5) { const p = R + v * k, t = (v % 10 ? 4 : 8) * dpr; c.beginPath(); c.moveTo(p, R - t); c.lineTo(p, R); c.moveTo(R - t, p); c.lineTo(R, p); c.stroke(); if (v % 20 === 0 && v && v < CM - 4) { label(c, v, p, 7 * dpr, 10 * dpr, '#b4b8be'); label(c, v, 8 * dpr, p, 10 * dpr, '#b4b8be') } }
   c.setTransform(k, 0, 0, k, R, R); drawPattern(c)
-  for (const [n, p] of Object.entries(pieces)) { const [x, y, X, Y] = bounds(p); if (Y - y < 12) continue; const base = Y - (n === 'pocket' ? 15 : n[0] === 'h' ? 5 : 9), cx = n === 'hoodL' ? x + (X - x) * .25 : n === 'hoodR' ? x + (X - x) * .75 : (x + X) / 2
+  for (const [n, p] of Object.entries(g.pieces)) { const [x, y, X, Y] = bounds(p); if (Y - y < 12) continue; const base = Y - (n === 'pocket' ? 15 : n[0] === 'h' ? 5 : 9), cx = n === 'hoodL' ? x + (X - x) * .25 : n === 'hoodR' ? x + (X - x) * .75 : (x + X) / 2
     label(c, g.places[n][0], cx, base - 13 * one, 11 * one, mix(.85)); label(c, `${Math.round(X - x)} × ${Math.round(Y - y)}`, cx, base, 10 * one, mix(.6)) }
-  for (const [n, x, y, w, h] of RIBS) label(c, n, x + w / 2, y + h / 2, 10 * one, mix(.85))
+  for (const [n, x, y, w, h] of g.ribs) label(c, n, x + w / 2, y + h / 2, 10 * one, mix(.85))
   if (guide !== null) { c.strokeStyle = '#ff5a8a'; c.lineWidth = one; c.beginPath(); c.moveTo(guide[0], guide[1]); c.lineTo(guide[0], guide[2]); c.stroke() }
   const l = sel(); if (!l) return
   drawSelection(c, l, 1.5 * one, 5 * one)
@@ -163,7 +186,7 @@ for (const cv of [flat, canvas]) {
     if (!drag || !sel()) return; const p = at(e, cv), l = sel(); if (!p) return
     if (drag.size) l.w = Math.min(120, Math.max(2, Math.hypot(p[0] - l.x, p[1] - l.y) * drag.size))
     else { const x = p[0] + drag.dx, y = p[1] + drag.dy; if (cv === canvas && Math.hypot(x - l.x, y - l.y) > 12) return // the pointer jumped over a seam to another piece
-      l.x = x; l.y = y; const k = nearest(l, g.places), c = g.places[k][1]; guide = null; if (k[0] !== 'h' && Math.abs(l.x - c) < .6) { l.x = c; const b = bounds(pieces[k]); guide = [c, b[1], b[3]] } } // snaps to the middle of the piece
+      l.x = x; l.y = y; const k = nearest(l, g.places), c = g.places[k][1]; guide = null; if (k[0] !== 'h' && Math.abs(l.x - c) < .6) { l.x = c; const b = bounds(g.pieces[k]); guide = [c, b[1], b[3]] } } // snaps to the middle of the piece
     update()
   })
   for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, () => { drag = guide = null; orbit.enabled = true; drawFlat() })
@@ -219,15 +242,16 @@ for (const k of ['w', 'rot', 'alpha']) $(k).oninput = e => { sel()[k] = +e.targe
 $('flip').onclick = () => { sel().flip = !sel().flip; update() }
 $('center').onclick = () => { const l = sel(); l.x = g.places[nearest(l, g.places)][1]; update() }
 $('del').onclick = remove
-$('clear').onclick = () => { state.layers = []; state.sel = -1; update() }
+$('clear').onclick = () => { state.layers = []; parked = { scan: [], shirt: [] }; state.sel = -1; update() }
 $('copy').onclick = () => { const l = sel(), p = g.places[$('place').value]; state.layers.push({ ...l, x: p[1], y: p[2] }); state.sel = state.layers.length - 1; update() }
 
 // ---------- undo: after every action, keep a snapshot if anything really changed ----------
 const past = []; let now = -1
-const snap = () => { const { sel, layers, ...rest } = state; return { rest, layers: layers.map(l => ({ ...l })) } }
+const copy = L => L.map(l => ({ ...l })), each = (P, f) => Object.fromEntries(Object.entries(P).map(([k, L]) => [k, f(L)]))
+const snap = () => { const { sel, layers, ...rest } = state; return { kind, rest, layers: copy(layers), parked: each(parked, copy) } }
 const sign = s => JSON.stringify(s, (k, v) => k === 'img' ? undefined : v)
 function commit() { const s = snap(), id = sign(s); if (past[now]?.id === id) return; past.length = now + 1; past.push({ id, s }); if (past.length > 80) past.shift(); now = past.length - 1; syncPanel() }
-function restore({ rest, layers }) { Object.assign(state, rest); state.layers = layers.map(l => ({ ...l })); state.sel = Math.min(state.sel, layers.length - 1); update() }
+function restore(s) { Object.assign(state, s.rest); state.layers = copy(s.layers); parked = each(s.parked, copy); state.sel = Math.min(state.sel, state.layers.length - 1); s.kind === kind ? update() : dress(s.kind) }
 const step = d => { if (!past[now + d]) return; now += d; restore(past[now].s) }
 for (const t of ['change', 'click', 'pointerup', 'keyup']) addEventListener(t, () => setTimeout(commit))
 $('undo').onclick = () => step(-1); $('redo').onclick = () => step(1)
@@ -247,6 +271,7 @@ $('format').onchange = resize
 document.querySelectorAll('[data-layout]').forEach(b => { b.onclick = () => { document.body.classList.remove('soloflat', 'solo3d'); if (b.dataset.layout) document.body.classList.add(b.dataset.layout); document.querySelectorAll('[data-layout]').forEach(q => q.setAttribute('aria-pressed', q === b)); resize(); drawFlat() } })
 
 // ---------- export ----------
+const file = () => kind === 'shirt' ? 'tshirt' : 'hoodie'
 const tick = () => new Promise(requestAnimationFrame), png = c => new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(Error('empty')), 'image/png')), bytes = async b => new Uint8Array(await read(b, 'readAsArrayBuffer'))
 const give = (blob, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1e4) }
 const sheet = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c }
@@ -261,22 +286,22 @@ const task = (id, run) => { $(id).onclick = async () => {
   document.body.inert = saving = true; $(id).textContent = 'بجهّز…'
   try { await run(t => { $(id).textContent = t }) } catch { say('الملف متحفظش. جرّب مقاس أصغر.') } finally { document.body.inert = saving = false; $(id).textContent = label; resize() }
 } }
-task('save', async note => give(await shoot(p => note(`بجهّز الصورة ${p}%`)), 'hoodie-mockup.png'))
+task('save', async note => give(await shoot(p => note(`بجهّز الصورة ${p}%`)), `${file()}-mockup.png`))
 task('angles', async note => {
   const was = [camera.position.clone(), orbit.target.clone()], files = []
-  try { for (const v of ['front', 'angle', 'back']) { look(v); files.push([`hoodie-${v}.png`, await bytes(await shoot(p => note(`صورة ${files.length + 1} من 3: ${p}%`)))]) } } finally { camera.position.copy(was[0]); orbit.target.copy(was[1]); orbit.update() }
-  give(zip(files), 'hoodie-photos.zip')
+  try { for (const v of ['front', 'angle', 'back']) { look(v); files.push([`${file()}-${v}.png`, await bytes(await shoot(p => note(`صورة ${files.length + 1} من 3: ${p}%`)))]) } } finally { camera.position.copy(was[0]); orbit.target.copy(was[1]); orbit.update() }
+  give(zip(files), `${file()}-photos.zip`)
 })
-const pieceOf = l => { fctx.setTransform(1, 0, 0, 1, 0, 0); return Object.keys(paths).find(k => fctx.isPointInPath(paths[k], l.x, l.y)) ?? nearest(l, g.places) }
+const pieceOf = l => { fctx.setTransform(1, 0, 0, 1, 0, 0); return Object.keys(g.paths).find(k => fctx.isPointInPath(g.paths[k], l.x, l.y)) ?? nearest(l, g.places) }
 function measure(l) { // distances a printer can check with a ruler
-  const k = pieceOf(l), p = pieces[k].poly, c = g.places[k][1], mids = p.filter(q => Math.abs(q[0] - c) < 2).map(q => q[1]), top = l.y - l.w * l.ratio / 2 - Math.min(...mids), off = l.x - c
+  const k = pieceOf(l), p = g.pieces[k].poly, c = g.places[k][1], mids = p.filter(q => Math.abs(q[0] - c) < 2).map(q => q[1]), top = l.y - l.w * l.ratio / 2 - Math.min(...mids), off = l.x - c
   return { k, piece: g.places[k][0], top: top.toFixed(1), off: Math.abs(off) < .1 ? 'في النص' : `${Math.abs(off).toFixed(1)} سم ${off > 0 ? 'يمين' : 'شمال'} النص` }
 }
 function specSheet(list) { // A4 at 300 DPI
   const c = sheet(2480, 3508), q = c.getContext('2d'), put = (t, x, y, h) => label(q, t, x, y, h, '#1b1c1f'), text = (t, x, y, h = 44, color = '#1b1c1f') => { q.font = `600 ${h}px "SF Arabic","Geeza Pro","Segoe UI",Tahoma,sans-serif`; q.textAlign = 'right'; q.textBaseline = 'middle'; q.direction = 'rtl'; q.fillStyle = color; q.fillText(t, x, y) }
-  q.fillStyle = '#fff'; q.fillRect(0, 0, 2480, 3508); text('ورقة مواصفات الطباعة', 2330, 190, 90); text(`هودي، خامة ${MATERIALS[state.material].name}`, 2330, 320, 50)
+  q.fillStyle = '#fff'; q.fillRect(0, 0, 2480, 3508); text('ورقة مواصفات الطباعة', 2330, 190, 90); text(`${g.name}، خامة ${MATERIALS[state.material].name}`, 2330, 320, 50)
   q.fillStyle = state.color; q.fillRect(150, 150, 190, 190); q.strokeStyle = '#999'; q.lineWidth = 3; q.strokeRect(150, 150, 190, 190); put('\u2066' + state.color.toUpperCase() + '\u2069', 520, 245, 50)
-  const k = 1780 / CM; q.save(); q.translate(350, 430); q.scale(k, k); drawPattern(q); q.strokeStyle = '#333'; q.lineWidth = .2; Object.values(paths).forEach(p => q.stroke(p)); q.restore()
+  const k = 1780 / CM; q.save(); q.translate(350, 430); q.scale(k, k); drawPattern(q); q.strokeStyle = '#333'; q.lineWidth = .2; Object.values(g.paths).forEach(p => q.stroke(p)); q.restore()
   list.forEach(([l], i) => { q.fillStyle = '#ffd23f'; q.beginPath(); q.arc(350 + (l.x - l.w / 2) * k, 430 + (l.y - l.w * l.ratio / 2) * k, 34, 0, 7); q.fill(); put(String(i + 1), 350 + (l.x - l.w / 2) * k, 430 + (l.y - l.w * l.ratio / 2) * k, 40) })
   const cols = [2330, 2210, 1780, 1330, 930, 420], row = (cells, y, color) => cells.forEach((t, i) => text(t, cols[i], y, 40, color)); row(['#', 'المكان', 'المقاس (سم)', 'تحت الحرف', 'من النص', 'الدوران'], 2330, '#666')
   list.forEach(([l, m], i) => { const y = 2430 + i * 80; q.fillStyle = '#ddd'; q.fillRect(150, y - 42, 2180, 2); row([i + 1, m.piece, `عرض ${l.w.toFixed(1)} × طول ${(l.w * l.ratio).toFixed(1)}`, `${m.top} سم`, m.off, `${Math.round(l.rot)}°${l.flip ? ' مقلوب' : ''}`], y) })
@@ -288,18 +313,18 @@ task('print', async note => {
   for (const [l, m] of list) { note(`ملف ${files.length + 1} من ${list.length}`); await tick()
     const w = Math.round(l.w / 2.54 * 300), h = Math.round(w * l.ratio), c = sheet(w, h), q = c.getContext('2d'); q.imageSmoothingQuality = 'high'; q.globalAlpha = l.alpha; if (l.flip) { q.translate(w, 0); q.scale(-1, 1) }
     q.drawImage(l.text ? lettering(l, Math.min(4, Math.max(1, w / l.img.width))) : l.img, 0, 0, w, h); files.push([`${files.length + 1}-${m.k}_${l.w.toFixed(1)}x${(l.w * l.ratio).toFixed(1)}cm.png`, dpi300(await bytes(await png(c)))]) }
-  files.push(['spec-sheet.png', dpi300(await bytes(await png(specSheet(list.slice(0, 11)))))]); give(zip(files), 'hoodie-print-files.zip')
+  files.push(['spec-sheet.png', dpi300(await bytes(await png(specSheet(list.slice(0, 11)))))]); give(zip(files), `${file()}-print-files.zip`)
 })
 
 // ---------- project file ----------
-$('keep').onclick = () => { const pics = [], s = snap(), pack = L => L.map(({ img, ...l }) => { if (l.text) return l; let i = pics.indexOf(img.src); if (i < 0) i = pics.push(img.src) - 1; return { ...l, pic: i } }); give(new Blob([JSON.stringify({ app: 'mockup', v: 1, kind: 'scan', ...s, layers: pack(s.layers), pics })], { type: 'application/json' }), 'mockup-project.json') }
+$('keep').onclick = () => { const pics = [], s = snap(), pack = L => L.map(({ img, ...l }) => { if (l.text) return l; let i = pics.indexOf(img.src); if (i < 0) i = pics.push(img.src) - 1; return { ...l, pic: i } }); give(new Blob([JSON.stringify({ app: 'mockup', v: 1, ...s, layers: pack(s.layers), parked: each(s.parked, pack), pics })], { type: 'application/json' }), 'mockup-project.json') }
 $('open').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return; say('')
   try { const d = JSON.parse(await read(f, 'readAsText')), hex = c => /^#[0-9a-f]{6}$/i.test(c), num = (v, a, b) => { if (!(v >= a && v <= b)) throw 0; return +v }, r = d.rest
-    const was = FORMER[d.kind]; if (d.app !== 'mockup' || !was && d.kind !== 'scan' || !hex(r.color) || !hex(r.bg) || !SCENES[r.scene] || !MATERIALS[r.material] || !d.pics.every(p => /^data:image\//.test(p))) throw 0
+    const was = FORMER[d.kind]; if (d.app !== 'mockup' || !was && !GARMENTS[d.kind] || !hex(r.color) || !hex(r.bg) || !SCENES[r.scene] || !MATERIALS[r.material] || !d.pics.every(p => /^data:image\//.test(p))) throw 0
     const pics = await Promise.all(d.pics.map(load)), unpack = L => L.map(l => { const q = { name: String(l.name), x: num(l.x, -200, 400), y: num(l.y, -200, 400), w: num(l.w, .1, 400), rot: num(l.rot, -360, 360), alpha: num(l.alpha, 0, 1), flip: !!l.flip, hidden: !!l.hidden, vector: !!l.vector }; if (l.text) { if (!FONTS[l.font] || !hex(l.ink)) throw 0; Object.assign(q, { text: String(l.text), font: l.font, ink: l.ink }); q.img = lettering(q) } else if (!(q.img = pics[l.pic])) throw 0; q.ratio = high(q.img) / wide(q.img); return q })
-    const layers = unpack(d.layers); if (was) { for (const l of layers) { const k = nearest(l, Object.fromEntries(Object.entries(was).map(([n, p]) => [n, [n, ...p]]))), to = g.places[k] ?? g.places.front; l.x += to[1] - was[k][0]; l.y += to[2] - was[k][1] } layers.push(...unpack(d.parked?.scan ?? [])) }
-    restore({ rest: { color: r.color, bg: r.bg, scene: r.scene, material: r.material, side: r.side > 0 ? 1 : -1, gain: num(r.gain, .5, 2), wrinkles: num(r.wrinkles, 0, 1), texture: num(r.texture, 0, 1) }, layers }); commit()
+    const layers = unpack(d.layers), kind = was?.to ?? d.kind, P = GARMENTS[kind].places, wait = { scan: unpack(d.parked?.scan ?? []), shirt: unpack(d.parked?.shirt ?? []) }; if (was) { for (const l of layers) { const k = nearest(l, Object.fromEntries(Object.entries(was).slice(1).map(([n, p]) => [n, [n, ...p]]))), to = P[k] ?? P.front; l.x += to[1] - was[k][0]; l.y += to[2] - was[k][1] } layers.push(...wait[kind]); wait[kind] = [] }
+    restore({ kind, parked: wait, rest: { color: r.color, bg: r.bg, scene: r.scene, material: r.material, side: r.side > 0 ? 1 : -1, gain: num(r.gain, .5, 2), wrinkles: num(r.wrinkles, 0, 1), texture: num(r.texture, 0, 1) }, layers }); commit()
   } catch { say('الملف ده مش مشروع سليم من البرنامج.') }
 }
 
@@ -315,4 +340,4 @@ async function sample() {
   add(medal, 'نجمة الصدر', spot('front'), { vector: true })
 }
 new ResizeObserver(() => { resize(); drawFlat() }).observe($('stage'))
-$('place').append(...Object.entries(g.places).map(([k, p]) => new Option(p[0], k))); look('front'); resize(); sample().then(commit)
+$('kind').onchange = e => wear(e.target.value); dress(kind); resize(); sample().then(commit)
