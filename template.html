@@ -32,6 +32,7 @@ body.solo3d{grid-template-columns:310px minmax(0,1fr)}body.solo3d .pattern{displ
 @media(max-width:1000px){body{height:auto;grid-template:none/minmax(0,1fr)!important}header{flex-wrap:wrap}.gap{display:none}.show{order:1;padding:12px}#stage{height:62vh}.pattern{order:2;border:0}.side{order:3;border:0}#flat{width:100%}}
 </style></head><body>
 <header><h1>موك أب الهدوم</h1>
+  <select id="kind" aria-label="نوع القطعة"><option value="scan">هودي</option><option value="shirt">تيشيرت</option></select>
   <div class="seg" role="group" aria-label="العرض"><button type="button" data-layout="soloflat" aria-pressed="false">الباترون</button><button type="button" data-layout="" aria-pressed="true">الاتنين</button><button type="button" data-layout="solo3d" aria-pressed="false">3D</button></div><button type="button" id="undo">تراجع</button><button type="button" id="redo">إعادة</button><span class="gap"></span>
   <label class="file">افتح مشروع<input id="open" type="file" accept=".json,application/json"></label><button type="button" id="keep">احفظ المشروع</button>
   <button type="button" id="save" class="main">نزّل الصورة</button></header>
