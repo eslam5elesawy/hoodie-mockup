@@ -14,7 +14,7 @@ def blur(a, r): # three box passes, close to a gaussian
     return a
 
 # ---- 1. the shape: a body and two sleeves melted together, sizes read off the front photo (8.4 px per cm)
-SHOULDER = ([0, 8, 10, 13.1, 17.3, 22.5, 25, 27, 28.6, 30.2, 33], [45, 41.8, 40.4, 38.6, 37, 34.6, 32.6, 30, 26, 21.4, 14.3])
+SHOULDER = ([0, 8, 10, 13.1, 17.3, 22.5, 25, 27, 28.6, 30.2, 33], [44, 40.9, 39.5, 38.3, 37, 34.6, 32.6, 30, 26, 21.4, 14.3])
 AXIS = np.array([[-32.7, -12.4], [-30.8, -6.2], [-28.3, 7.6], [-23.4, 19.3], [-17, 26.3], [-9, 30]]); WIDE, DEEP = [9.4, 9.2, 7.3, 7.4, 8.2, 6.4], [8.3, 8.1, 8.2, 9.2, 8.4, 6.5] # down the middle of a sleeve: place, half width, half depth
 OPEN = (np.array([-30.6, -6.6]), np.array([-.296, -.955])) # the sleeve's opening: its middle and the way it faces
 k = np.linspace(0, len(AXIS) - 1, 26)
@@ -44,7 +44,7 @@ for _ in range(10): bmesh.ops.smooth_vert(b, verts=b.verts, factor=.5, use_axis_
 b.to_mesh(me); b.free(); nv = len(me.vertices); x, y, z = P = get(me.vertices, 'co', 3 * nv).reshape(-1, 3).T; P = P.T
 
 # ---- 2. cut it along the seams and the open edges
-sink = 1 + 7.9 * smooth(-y, -1.5, 2.5); hole = 10 * (1 - np.where(z < 40.3, np.hypot(x / 10.1, (z - 40.3) / sink), np.abs(x) / 10.1)) # the neck seam: half an oval seen from the front, deep there and shallow behind
+sink = .5 + 7.7 * smooth(-y, -1.5, 2.5); hole = 10 * (1 - np.where(z < 39.6, np.hypot(x / 10.1, (z - 39.6) / sink), np.abs(x) / 10.1)) # the neck seam: half an oval seen from the front, deep there and shallow behind
 dom, side = sample(trunk - arms, P), sleeve(x, y, z)[1]; far = (-np.abs(x) - OPEN[0][0]) * OPEN[1][0] + (z - OPEN[0][1]) * OPEN[1][1]; ax = np.abs(x)
 drop = 22.3 - (30.2 - ax) * .62 - .012 * (30.2 - ax) ** 2 # the armhole seam on the dropped shoulder
 edge = np.where((dom > 0) & (ax > 19), -far, z - hemline(y))
@@ -134,10 +134,10 @@ for r in rings:
         for i in range(len(r)): j = (i + 1) % len(r); f = b.faces.new((p[j], p[i], q[i], q[j])); f[label] = NONE; f.smooth = True
 # the ribbed collar: a folded band that leaves the neck seam along the cloth and curls up
 way = foot * [1, 1, 0] - [0, 1.2, 0]; way /= np.linalg.norm(way, axis=1)[:, None]; along = np.roll(foot, -1, 0) - np.roll(foot, 1, 0); unit = lambda a: a / np.linalg.norm(a, axis=1)[:, None]; start = unit(np.cross(np.stack([blur(np.tile(c, 3)[:, None].repeat(3, 1), 12)[COUNT:2 * COUNT, 1] for c in normal_at.T], 1), along)); start *= np.sign(start[:, 2:])
-y0, y1 = foot[COUNT // 2, 1] + 1.1, foot[0, 1] - .9; rim = np.stack([8.1 * np.sin(ring), (y0 + y1) / 2 - (y1 - y0) / 2 * np.cos(ring), 39.5 - 4.15 * np.cos(ring) - 1.25 * np.cos(2 * ring) - .45 * np.exp(-((np.abs(ring) - 2.15) / .4) ** 2)], 1); print('collar height', np.quantile(np.linalg.norm(rim - foot, axis=1), [0, .5, 1]).round(2)); start = unit(start * .3 + unit(rim - foot)); stop = unit([0, 0, 1] - way * .35)
+y0, y1 = foot[COUNT // 2, 1] + 1.1, foot[0, 1] - .9; rim = np.stack([8.1 * np.sin(ring), (y0 + y1) / 2 - (y1 - y0) / 2 * np.cos(ring), 39.5 - 4.15 * np.cos(ring) - 1.25 * np.cos(2 * ring) + .3 * np.exp(-((np.abs(ring) - 1.15) / .4) ** 2)], 1); print('collar height', np.quantile(np.linalg.norm(rim - foot, axis=1), [0, .5, 1]).round(2)); start = unit(start * .3 + unit(rim - foot)); stop = unit([0, 0, 1] - way * .35)
 def band_at(s): return (2 * s ** 3 - 3 * s ** 2 + 1) * foot + (s ** 3 - 2 * s ** 2 + s) * start * BAND * .35 + (3 * s ** 2 - 2 * s ** 3) * rim + (s ** 3 - s ** 2) * stop * BAND * .45 if s >= 0 else foot + start * BAND * s
 def face_at(s): f = unit(np.cross(along, band_at(min(s + .02, 1)) - band_at(min(s + .02, 1) - .04))); return f * np.sign((f * (way + [0, 0, .5])).sum(1))[:, None]
-profile = [(-.2, -.16, 0)] + [(s, .04 + .16 * np.sin(np.pi * min(1, s + .04)) ** .7, s * BAND) for s in np.linspace(0, .95, 10)] + [(.95 + .045 * np.sin(q), .1 - .13 * (1 - np.cos(q)), BAND) for q in np.linspace(.4, np.pi - .3, 5)] + [(s, -.17, s * BAND) for s in np.linspace(.92, -.12, 7)]
+profile = [(-.2, -.16, 0)] + [(s, .04 + .16 * np.sin(np.pi * min(1, s + .04)) ** .7, s * BAND) for s in np.linspace(0, .95, 10)] + [(.95 + .045 * np.sin(q), .1 - .19 * (1 - np.cos(q)), BAND) for q in np.linspace(.4, np.pi - .3, 5)] + [(s, -.28, s * BAND) for s in np.linspace(.92, -.12, 7)]
 hoops = [[b.verts.new(p) for p in band_at(s) + face_at(s) * o] for s, o, _ in profile]
 for p, q in zip(hoops[:-1], hoops[1:]):
     for i in range(COUNT): j = (i + 1) % COUNT; f = b.faces.new((p[i], p[j], q[j], q[i])); f[label] = COLLAR; f.smooth = True
