@@ -19,16 +19,16 @@ const cuts = { front: fold(41.5, [0, 12], [8, 11.5, 18, 3.5], [21, 3.2], [31, 6.
 // places: centre (cm on the pattern) and default width (cm). views: camera position, target.
 const CM = 165, whole = c => Object.fromEntries(Object.entries(c).map(([k, poly]) => [k, { poly }])) // CM: the whole print sheet
 const GARMENTS = {
-  scan: { name: 'هودي', cloth: 'fleece', mesh: scan, detail: scanDetail, pieces: { ...whole(cuts), pocket: { poly: [[27.3, 51.7], [56.6, 51.7], [62, 67.5], [59.7, 80], [24.3, 80], [21.7, 67.5]] } }, ribs: [['أسورة يمين', 17.5, 146.5, 21, 7], ['أسورة شمال', 69.5, 146.5, 21, 7], ['أستك الوسط', 3, 157, 101, 7]],
+  scan: { name: 'هودي', cloth: 'fleece', knit: 1, mesh: scan, detail: scanDetail, pieces: { ...whole(cuts), pocket: { poly: [[27.3, 51.7], [56.6, 51.7], [62, 67.5], [59.7, 80], [24.3, 80], [21.7, 67.5]] } }, ribs: [['أسورة يمين', 17.5, 146.5, 21, 7], ['أسورة شمال', 69.5, 146.5, 21, 7], ['أستك الوسط', 3, 157, 101, 7]],
     places: { front: ['الصدر', 41.5, 29.5, 30], back: ['الضهر', 123, 48.5, 32], sleeveL: ['الكم اليمين', 28, 108, 12], sleeveR: ['الكم الشمال', 80, 108, 12], hoodL: ['الكابيشو يمين', 135, 102, 12], hoodR: ['الكابيشو شمال', 137, 137, 12], pocket: ['الجيب', 41.5, 66, 16] },
     zones: [[0, 0, 82, 82.3], [82, 0, 165, 82.3], [0, 82.3, 56, 165], [56, 82.3, 107, 165], [107, 82.3, 165, 117], [107, 117, 165, 165]], // a print stays on the piece its middle is on
     neck: 'الكابيشو',
     views: { front: [0, 4, 200, 0, 0, 0], angle: [92, 11, 184, 0, 0, 0], back: [0, 4, -200, 0, 0, 0], sleeve: [222, 14, 62, 4, 0, 0], collar: [-40, 62, 98, 0, 28, 2] } },
-  shirt: { name: 'تيشيرت', cloth: 'cotton', mesh: tee, detail: teeDetail, pieces: whole(teeCuts), ribs: [['الياقة', 57, 148, 51, 3.5]],
+  shirt: { name: 'تيشيرت', cloth: 'cotton', knit: 1.6, mesh: tee, detail: teeDetail, pieces: whole(teeCuts), ribs: [['الياقة', 57, 148, 51, 3.5]],
     places: { front: ['الصدر', 41.2, 34, 32], back: ['الضهر', 123.2, 32, 34], sleeveL: ['الكم اليمين', 40, 118, 14], sleeveR: ['الكم الشمال', 122, 118, 14] },
     zones: [[0, 0, 82.5, 95], [82.5, 0, 165, 95], [0, 95, 81, 165], [81, 95, 165, 165]],
     neck: 'الرقبة',
-    views: { front: [0, 4, 190, 0, 1.5, 0], angle: [-98, 26, 158, 0, 1.5, 0], back: [0, 4, -190, 0, 1.5, 0], sleeve: [170, 22, 66, 8, 4, 0], collar: [-26, 74, 92, 0, 32, 0] } } }
+    views: { front: [0, 4, 190, 0, 1.5, 0], angle: [-98, 0, 158, 0, 1.5, 0], back: [0, 4, -190, 0, 1.5, 0], sleeve: [170, 22, 66, 8, 4, 0], collar: [-26, 74, 92, 0, 32, 0] } } }
 let kind = 'scan', g = GARMENTS[kind]
 // where prints sat on the garments this program used to have, so their saved projects still open. to: what they open as
 const FORMER = { photo: { to: 'scan', front: [30, 19], back: [90, 38] }, photoTee: { to: 'shirt', front: [30, 24], back: [90, 27] }, tee: { to: 'shirt', front: [30, 76], back: [90, 76], sleeveL: [30, 24], sleeveR: [90, 24], neck: [60, 4.75] },
@@ -90,7 +90,7 @@ const back = document.createElement('canvas'), backTex = new THREE.CanvasTexture
 let painted = ''
 function paintBack() { const [w, h] = format(), want = [state.scene, state.bg, state.side, h / w].join(); if (want === painted) return; painted = want; backdrop(back, state, h / w); backTex.dispose(); backTex.needsUpdate = true }
 function paintCloth() {
-  weave(state.material, state.wrinkles, state.texture); quick.roughness = fine.roughness = MATERIALS[state.material].rough
+  weave(state.material, state.wrinkles, state.texture * g.knit); quick.roughness = fine.roughness = MATERIALS[state.material].rough
   for (const e of eyelets.children) e.material.color.set(state.color).lerp(new THREE.Color('#b9b9b6'), .15) // dyed with the garment, as in the photos
 }
 function look(v) { const [x, y, z, a, b, c] = g.views[v]; camera.position.set(x, y, z); orbit.target.set(a, b, c); orbit.update() }
