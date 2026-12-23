@@ -28,7 +28,7 @@ const GARMENTS = {
     places: { front: ['الصدر', 41.2, 34, 32], back: ['الضهر', 123.2, 32, 34], sleeveL: ['الكم اليمين', 40, 118, 14], sleeveR: ['الكم الشمال', 122, 118, 14] },
     zones: [[0, 0, 82.5, 95], [82.5, 0, 165, 95], [0, 95, 81, 165], [81, 95, 165, 165]],
     neck: 'الرقبة',
-    views: { front: [0, 4, 190, 0, 1.5, 0], angle: [-98, 0, 158, 0, 1.5, 0], back: [0, 4, -190, 0, 1.5, 0], sleeve: [170, 22, 66, 8, 4, 0], collar: [-26, 74, 92, 0, 32, 0] } } }
+    views: { front: [0, 4, 190, 0, 1.5, 0], angle: [-98, 11, 158, 0, 1.5, 0], back: [0, 4, -190, 0, 1.5, 0], sleeve: [170, 22, 66, 8, 4, 0], collar: [-26, 74, 92, 0, 32, 0] } } }
 let kind = 'scan', g = GARMENTS[kind]
 // where prints sat on the garments this program used to have, so their saved projects still open. to: what they open as
 const FORMER = { photo: { to: 'scan', front: [30, 19], back: [90, 38] }, photoTee: { to: 'shirt', front: [30, 24], back: [90, 27] }, tee: { to: 'shirt', front: [30, 76], back: [90, 76], sleeveL: [30, 24], sleeveR: [90, 24], neck: [60, 4.75] },
