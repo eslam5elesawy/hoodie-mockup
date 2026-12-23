@@ -3,8 +3,8 @@
 import bpy, bmesh, json, os, sys, numpy as np, openvdb
 from mathutils.kdtree import KDTree
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'assets', '')
-SIZE, RIB, STEP, THICK, DEPTH, FOLDS = 165, .3, .5, .22, 8, .15 # cm across the print sheet; cm per rib; cm between points; cloth; how deep the photos' folds go in the cloth; how much of them is also painted
-HEM, LIFT, BAND, SEAM_Y = -38.8, .145, 3, .5 # height of the lower edge; how much its front and back rise, so it looks straight from the camera; the collar's height; where the side and shoulder seams run
+SIZE, RIB, STEP, THICK, DEPTH, FOLDS = 165, .3, .5, .22, 6, .15 # cm across the print sheet; cm per rib; cm between points; cloth; how deep the photos' folds go in the cloth; how much of them is also painted
+HEM, LIFT, BAND, SEAM_Y = -38.8, .145, 2.8, .5 # height of the lower edge; how much its front and back rise, so it looks straight from the camera; the collar's height; where the side and shoulder seams run
 hemline = lambda y: HEM + LIFT * np.sqrt((y - SEAM_Y) ** 2 + 4)
 smooth = lambda a, lo, hi: (lambda t: t * t * (3 - 2 * t))(np.clip((a - lo) / (hi - lo), 0, 1))
 get = lambda c, k, n, t=np.float32: (lambda a: (c.foreach_get(k, a), a)[1])(np.empty(n, t))
@@ -16,7 +16,7 @@ def blur(a, r): # three box passes, close to a gaussian
 # ---- 1. the shape: a body and two sleeves melted together, sizes read off the front photo (8.4 px per cm)
 SHOULDER = ([0, 8, 10, 13.1, 17.3, 22.5, 25, 27, 28.6, 30.2, 33], [45, 41.8, 40.4, 38.6, 37, 34.6, 32.6, 30, 26, 21.4, 14.3])
 AXIS = np.array([[-32.7, -12.4], [-30.8, -6.2], [-28.3, 7.6], [-23.4, 19.3], [-17, 26.3], [-9, 30]]); WIDE, DEEP = [9.4, 9.2, 7.3, 7.4, 8.2, 6.4], [8.3, 8.1, 8.2, 9.2, 8.4, 6.5] # down the middle of a sleeve: place, half width, half depth
-OPEN = (np.array([-30.6, -6.25]), np.array([-.296, -.955])) # the sleeve's opening: its middle and the way it faces
+OPEN = (np.array([-30.6, -6.6]), np.array([-.296, -.955])) # the sleeve's opening: its middle and the way it faces
 k = np.linspace(0, len(AXIS) - 1, 26)
 def curve(v): # a smooth line through the points
     v = np.asarray(v, float); i = np.clip(k.astype(int), 0, len(v) - 2); t = (k - i).reshape(-1, *[1] * (v.ndim - 1)); at = lambda j: v[np.clip(j, 0, len(v) - 1)]
@@ -29,13 +29,13 @@ def sleeve(x, y, z): # distance to it, and how far a point is above its middle (
         q = np.sqrt((px ** 2 + pz ** 2) / w ** 2 + ((y - SEAM_Y) / d) ** 2); f = (q - 1) * np.minimum(w, d); near = f < best; best = np.where(near, f, best); side = np.where(near, (pz * e[0] - px * e[1]) / n, side)
     return best, side
 def body(x, y, z):
-    a = np.interp(z, [HEM, -20, 0, 14, 22, 30, 40], [23.2, 23, 22.2, 21.2, 25, 33, 42]); front = np.interp(z, [HEM, 0, 16, 25, 33, 40], [12.2, 12.2, 12.2, 11, 8.6, 5.5]); rear = np.interp(z, [HEM, 0, 16, 26, 33, 40], [11.3, 11.3, 11.6, 11.9, 11, 8.6])
+    a = np.interp(z, [HEM, -20, -10, 0, 14, 22, 30, 40], [22.9, 22.8, 22.4, 21.5, 21.2, 25, 33, 42]); front = np.interp(z, [HEM, 0, 16, 25, 33, 40], [12.2, 12.2, 12.2, 11, 8.6, 5.5]); rear = np.interp(z, [HEM, 0, 16, 26, 33, 40], [11.3, 11.3, 11.6, 11.9, 11, 8.6])
     way = np.arctan2(y / 12, x / 21); drape = (1 - smooth(z, -36, 12)) * (.03 * np.sin(5 * way + .5) + .018 * np.sin(9 * way + 2.1) + .012 * np.sin(13 * way)) # soft folds growing towards the hem
     return np.abs(x / a) ** 2.5 + np.abs(y / np.where(y < 0, front, rear)) ** 2.3 + np.maximum(0, 1 - (np.interp(np.abs(x), *SHOULDER) - z) / 9) ** 2.2 - 1 - drape
 def meld(a, b, k): h = np.clip(.5 + .5 * (b - a) / k, 0, 1); return b * (1 - h) + a * h - k * h * (1 - h)
 lo = np.array([-46, -17, -46.]); axes = [np.arange(l, h, STEP, np.float32) for l, h in zip(lo, (46, 17, 52))]; g = np.meshgrid(*axes, indexing='ij')
-trunk = body(*g); trunk = np.clip(trunk / np.sqrt(sum(d ** 2 for d in np.gradient(trunk, STEP)) + 1e-4), -6, 6); throat = (np.sqrt((g[0] / 8.8) ** 2 + ((g[1] - 1.2) / 8) ** 2) - 1) * 8; throat = np.maximum(throat, 26 - g[2])
-trunk = meld(trunk, throat, 2); arms = np.maximum(np.clip(sleeve(*g)[0], -6, 6), .8 - trunk - 9 * smooth(g[2], 11, 18)); field = meld(trunk, arms, .4 + 3.2 * smooth(g[2], 13, 23)) # below the armpit the sleeve hangs beside the body, not joined to it
+trunk = body(*g); trunk = np.clip(trunk / np.sqrt(sum(d ** 2 for d in np.gradient(trunk, STEP)) + 1e-4), -6, 6); throat = (np.sqrt((g[0] / 8.4) ** 2 + ((g[1] - 1.2) / 8) ** 2) - 1) * 8; throat = np.maximum(throat, 26 - g[2])
+trunk = meld(trunk, throat, 1.3); arms = np.maximum(np.clip(sleeve(*g)[0], -6, 6), .8 - trunk - 9 * smooth(g[2], 11, 18)); field = meld(trunk, arms, .4 + 3.2 * smooth(g[2], 13, 23)) # below the armpit the sleeve hangs beside the body, not joined to it
 grid = openvdb.FloatGrid(); grid.copyFromArray(field.astype(np.float32)); pts, tris, quads = grid.convertToPolygons(0., 0.); pts = pts * STEP + lo; print('surface', len(pts), len(quads), len(tris))
 def sample(f, p): # a grid's value at any place
     q = (p - lo) / STEP; i = np.clip(q.astype(int), 0, np.array(f.shape) - 2); t = q - i; return sum(f[tuple((i + c).T)] * np.prod(np.where(c, t, 1 - t), 1) for c in (np.array(c) for c in np.ndindex(2, 2, 2)))
@@ -44,11 +44,11 @@ for _ in range(10): bmesh.ops.smooth_vert(b, verts=b.verts, factor=.5, use_axis_
 b.to_mesh(me); b.free(); nv = len(me.vertices); x, y, z = P = get(me.vertices, 'co', 3 * nv).reshape(-1, 3).T; P = P.T
 
 # ---- 2. cut it along the seams and the open edges
-a = np.arctan2(x, 1.2 - y); neckline = 41.6 - 4 * np.cos(a) - 6.2 * np.sqrt(np.cos(a) ** 2 + .02) + .4 * np.sin(a) ** 4 # the neck seam: deep in front, shallow behind
+sink = 1 + 7.9 * smooth(-y, -1.5, 2.5); hole = 10 * (1 - np.where(z < 40.3, np.hypot(x / 10.1, (z - 40.3) / sink), np.abs(x) / 10.1)) # the neck seam: half an oval seen from the front, deep there and shallow behind
 dom, side = sample(trunk - arms, P), sleeve(x, y, z)[1]; far = (-np.abs(x) - OPEN[0][0]) * OPEN[1][0] + (z - OPEN[0][1]) * OPEN[1][1]; ax = np.abs(x)
 drop = 22.3 - (30.2 - ax) * .62 - .012 * (30.2 - ax) ** 2 # the armhole seam on the dropped shoulder
 edge = np.where((dom > 0) & (ax > 19), -far, z - hemline(y))
-made = {'neck': z - neckline, 'hem': hemline(y) - z, 'edge': edge, 'turn': edge - 2.2, 'top': edge - 2.55, 'end': np.where((dom > 0) & (ax > 19), far, -9), 'arm': meld(dom, (drop - z) * .85, 5), 'side': y - SEAM_Y, 'under': np.where(side < 0, y - SEAM_Y, 9), 'out': side, 'far': far}
+made = {'neck': hole, 'hem': hemline(y) - z, 'edge': edge, 'turn': edge - 2.2, 'top': edge - 2.55, 'end': np.where((dom > 0) & (ax > 19), far, -9), 'arm': meld(dom, (drop - z) * .85, 5), 'side': y - SEAM_Y, 'under': np.where(side < 0, y - SEAM_Y, 9), 'out': side, 'far': far}
 for k, f in made.items(): me.attributes.new(k, 'FLOAT', 'POINT').data.foreach_set('value', f.astype(np.float32))
 b = bmesh.new(); b.from_mesh(me); A = b.verts.layers.float
 def cut(name, where=lambda v: True): # split every triangle the field's zero line runs through
@@ -84,27 +84,36 @@ neck = max(rings, key=lambda r: min(v.co.z for v in r)) # the neck seam, evened 
 turn = np.array([np.arctan2(v.co.x, -(v.co.y - 1.2)) for v in neck]); order = np.argsort(turn); line = np.array([neck[i].co[:] for i in order]); turn = turn[order]; COUNT = 360; ring = np.linspace(-np.pi, np.pi, COUNT, endpoint=False)
 foot = np.stack([np.interp(ring, turn, c, period=2 * np.pi) for c in line.T], 1); foot = np.stack([blur(np.tile(c, 3)[:, None].repeat(3, 1), 6)[COUNT:2 * COUNT, 1] for c in foot.T], 1)
 for v, p in zip(neck, np.stack([np.interp([np.arctan2(v.co.x, -(v.co.y - 1.2)) for v in neck], ring, c, period=2 * np.pi) for c in foot.T], 1)): v.co = p # collar and cloth share one line: no gaps
-near = set(neck)
+near = {v for r in rings for v in r}
 for _ in range(4): near |= {e.other_vert(v) for v in near for e in v.link_edges}
 for _ in range(6): bmesh.ops.smooth_vert(b, verts=[v for v in near if not v.is_boundary], factor=.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
 b.normal_update(); FLAT = np.array([v.co[:] for v in outer]); normal_at = np.stack([np.interp(ring, turn, c, period=2 * np.pi) for c in np.array([neck[i].normal[:] for i in order]).T], 1)
 
 # the folds, in the cloth itself: a photo's darker streaks lie deeper. Front and back photos, and the angle photo for the sides (mirrored for the other one)
-def folds(name, to, r): # light and dark of a photo, without its broad light
-    im = bpy.data.images.load(name); wide, high = im.size; a = np.array(im.pixels[:], np.float32).reshape(high, wide, 4)[::-1, :, :3]; m = blur(((a[..., 0] - a[..., 2]) < (a[3, 3, 0] - a[3, 3, 2]) * .5) * 1., 2) > .97; lum = a.mean(2); s = wide / (1280 if 'front' in name else 900)
-    mild = lambda r: blur(lum * m, r) / np.maximum(blur(m * 1., r), 1e-3); f = np.where(m, np.clip(mild(max(1, round(r * s))) / mild(round(48 * s)), .85, 1.1), 1); px, py = to; return f[np.clip(py.astype(int), 0, high - 1), np.clip(px.astype(int), 0, wide - 1)]
+def folds(name, r): # light and dark of a photo, without its broad light
+    im = bpy.data.images.load(OUT + name); wide, high = im.size; a = np.array(im.pixels[:], np.float32).reshape(high, wide, 4)[::-1, :, :3]; m = blur(((a[..., 0] - a[..., 2]) < (a[3, 3, 0] - a[3, 3, 2]) * .5) * 1., 2) > .97; lum = a.mean(2); s = wide / (1280 if 'front' in name else 900)
+    mild = lambda r: blur(lum * m, r) / np.maximum(blur(m * 1., r), 1e-3); f = np.where(m, np.clip(mild(max(1, round(r * s))) / mild(round(48 * s)), .85, 1.1), 1); return f
+def combed(name, r): # the photo's streaks, evened out along their own direction and kept narrow across it
+    f = folds(name, r); high, wide = f.shape; s = wide / (150 if 'front' in name else 85); gy, gx = np.gradient(blur(f, round(.25 * s))); soft = lambda a: blur(a, round(1 * s)); xx, yy, xy = soft(gx * gx), soft(gy * gy), soft(gx * gy); xx += np.quantile(xx, .8) * .3 # when in doubt, straight down
+    way = .5 * np.arctan2(2 * xy, xx - yy); dx, dy = -np.sin(way), np.cos(way); flip = np.where(dy < 0, -1, 1); dx, dy = dx * flip, dy * flip; py, px = np.mgrid[:high, :wide].astype(np.float32); total, count = f.copy(), 1
+    for sign in (-1, 1):
+        x, y = px.copy(), py.copy()
+        for _ in range(12): i, j = np.clip(y.astype(int), 0, high - 1), np.clip(x.astype(int), 0, wide - 1); x, y = x + sign * dx[i, j] * .4 * s, y + sign * dy[i, j] * .4 * s; total += f[np.clip(y.astype(int), 0, high - 1), np.clip(x.astype(int), 0, wide - 1)]; count += 1
+    return blur(total / count, 1)
 def streaks(p, n, r):
     x, y, z = p.T; f, k = smooth(-n[:, 1], .3, .8), smooth(n[:, 1], .3, .8); ax, out = -np.abs(x), n[:, 0] * np.sign(x); turned = .743 * out - .669 * n[:, 1] # the angle photo looks from 48 degrees to the side
-    a = (1 - f - k) * smooth(turned, .1, .4) * np.where((ax > -24) & (z > -13), 0, 1); at = lambda name, *to: folds(OUT + name, to, r) - 1
-    return f * at('tee-white-front.png', 637 + 8.4 * x, 370 - 8.46 * z) + k * at('tee-white-back.png', 503 - 11.2 * x, 528 - 11.78 * z) + .5 * a * at('tee-white-angle.png', 509 + 12 * (.669 * ax - .743 * y), 524 - 12 * z)
+    a = (1 - f - k) * smooth(turned, .1, .4) * np.where(ax > -24, 1 - smooth(z, -16, -9), 1); at = lambda name, px, py: (lambda f: f[np.clip(py.astype(int), 0, f.shape[0] - 1), np.clip(px.astype(int), 0, f.shape[1] - 1)])(combed(name, r)) - 1
+    calm = 1 - .85 * smooth(np.abs(x), 9, 15) * (1 - smooth(np.abs(x), 27, 31)) * smooth(z, 6, 13) # around the armpit one clear fold is built below instead
+    return calm * f * at('tee-white-front.png', 637 + 8.4 * x, 370 - 8.46 * z) + calm * k * at('tee-white-back.png', 503 - 11.2 * x, 528 - 11.78 * z) + .7 * a * at('tee-white-angle.png', 509 + 12 * (.669 * ax - .743 * y), 524 - 12 * z)
 collar = KDTree(COUNT); [collar.insert(p, n) for n, p in enumerate(foot)]; collar.balance(); links = np.array([[e.verts[0].index, e.verts[1].index] for e in b.edges]); ends = np.r_[links[:, 0], links[:, 1]]; others = np.r_[links[:, 1], links[:, 0]]; many = np.bincount(ends, minlength=len(outer))
 def even_normals(): # slivers along the cuts have wild normals: average them with their neighbours
     n = np.array([v.normal[:] for v in outer])
-    for _ in range(3): n = (n + np.stack([np.bincount(ends, c[others], len(outer)) for c in n.T], 1) / many[:, None]) / 2
+    for _ in range(6): n = (n + np.stack([np.bincount(ends, c[others], len(outer)) for c in n.T], 1) / many[:, None]) / 2
     return n / np.linalg.norm(n, axis=1)[:, None]
-normal = even_normals(); E = np.array([v[A['edge']] for v in outer]); deep = DEPTH * streaks(FLAT, normal, 6) * smooth(np.array([collar.find(p)[2] for p in FLAT]), .5, 5)
-for _ in range(14): deep = (deep + np.bincount(ends, deep[others], len(outer)) / many) / 2
+normal = even_normals(); E = np.array([v[A['edge']] for v in outer]); deep = DEPTH * streaks(FLAT, normal, 4) * smooth(np.array([collar.find(p)[2] for p in FLAT]), .5, 5)
+for _ in range(8): deep = (deep + np.bincount(ends, deep[others], len(outer)) / many) / 2
 armed = np.array([v[A['arm']] for v in outer]); beside = np.where(armed > 0, sample(trunk, FLAT), sample(arms, FLAT)); low = 1 - smooth(FLAT[:, 2], 9, 15); deep *= 1 - low * (1 - smooth(beside, 1, 4)); deep *= np.where(armed > 0, smooth(E, 0, 10), .4 + .6 * smooth(E, 0, 7)) * (.3 + .7 * smooth(np.abs(armed), 0, 2))
+past = np.abs(FLAT[:, 0]) - 21.4; deep += np.abs(normal[:, 1]) ** .5 * (1 - smooth(FLAT[:, 2], 27, 32)) * smooth(FLAT[:, 2], 2, 12) * np.where(past < 0, .2 * np.exp(-(past / 3) ** 2), .2 - .95 * smooth(past, 0, 1.2) * np.exp(-(np.maximum(past - 1.2, 0) / 3) ** 2) - .2 * smooth(past, 1.2, 5)) # the body's cloth falls over the sleeve in one sharp line from the shoulder
 print('folds in cm', np.quantile(deep, [.02, .5, .98]).round(2)); deep += (1 - np.clip((E - 2.2) / .35, 0, 1)) * (.1 + .012 * np.sin(FLAT[:, 0] * 2.9 + FLAT[:, 1] * 2.1 + E) * np.sin(FLAT[:, 0] * 1.3 - FLAT[:, 1] * 1.7)) # the turned-up hem stands proud of the cloth and puckers a little
 tuck = low * (armed > 0) * np.maximum(beside - .1, 0) * (1 - smooth(beside, 1, 3)); down = np.stack([sample(d, FLAT) for d in np.gradient(trunk, STEP)], 1); down /= np.linalg.norm(down, axis=1)[:, None] + 1e-6 # the sleeve lies against the body
 for _ in range(8): tuck = (tuck + np.bincount(ends, tuck[others], len(outer)) / many) / 2
@@ -125,8 +134,8 @@ for r in rings:
         for i in range(len(r)): j = (i + 1) % len(r); f = b.faces.new((p[j], p[i], q[i], q[j])); f[label] = NONE; f.smooth = True
 # the ribbed collar: a folded band that leaves the neck seam along the cloth and curls up
 way = foot * [1, 1, 0] - [0, 1.2, 0]; way /= np.linalg.norm(way, axis=1)[:, None]; along = np.roll(foot, -1, 0) - np.roll(foot, 1, 0); unit = lambda a: a / np.linalg.norm(a, axis=1)[:, None]; start = unit(np.cross(np.stack([blur(np.tile(c, 3)[:, None].repeat(3, 1), 12)[COUNT:2 * COUNT, 1] for c in normal_at.T], 1), along)); start *= np.sign(start[:, 2:])
-rise = 2 + .7 * np.cos(2 * ring)[:, None]; rim = foot + [0, 0, 1] * rise - way * np.sqrt(BAND ** 2 - rise ** 2) * .95; y0, y1 = rim[COUNT // 2, 1], rim[0, 1]; rim[:, :2] = np.stack([8.3 * np.sin(ring), (y0 + y1) / 2 - (y1 - y0) / 2 * np.cos(ring)], 1); rim[:, 2] = blur(np.tile(rim[:, 2], 3)[:, None].repeat(3, 1), 14)[COUNT:2 * COUNT, 1]; stop = unit([0, 0, 1] - way * .35)
-def band_at(s): return (2 * s ** 3 - 3 * s ** 2 + 1) * foot + (s ** 3 - 2 * s ** 2 + s) * start * BAND * .6 + (3 * s ** 2 - 2 * s ** 3) * rim + (s ** 3 - s ** 2) * stop * BAND * .8 if s >= 0 else foot + start * BAND * s
+y0, y1 = foot[COUNT // 2, 1] + 1.1, foot[0, 1] - .9; rim = np.stack([8.1 * np.sin(ring), (y0 + y1) / 2 - (y1 - y0) / 2 * np.cos(ring), 39.5 - 4.15 * np.cos(ring) - 1.25 * np.cos(2 * ring)], 1); print('collar height', np.quantile(np.linalg.norm(rim - foot, axis=1), [0, .5, 1]).round(2)); start = unit(start * .3 + unit(rim - foot)); stop = unit([0, 0, 1] - way * .35)
+def band_at(s): return (2 * s ** 3 - 3 * s ** 2 + 1) * foot + (s ** 3 - 2 * s ** 2 + s) * start * BAND * .35 + (3 * s ** 2 - 2 * s ** 3) * rim + (s ** 3 - s ** 2) * stop * BAND * .45 if s >= 0 else foot + start * BAND * s
 def face_at(s): f = unit(np.cross(along, band_at(min(s + .02, 1)) - band_at(min(s + .02, 1) - .04))); return f * np.sign((f * (way + [0, 0, .5])).sum(1))[:, None]
 profile = [(-.2, -.16, 0)] + [(s, .04 + .16 * np.sin(np.pi * min(1, s + .04)) ** .7, s * BAND) for s in np.linspace(0, .95, 10)] + [(.95 + .045 * np.sin(q), .1 - .13 * (1 - np.cos(q)), BAND) for q in np.linspace(.4, np.pi - .3, 5)] + [(s, -.17, s * BAND) for s in np.linspace(.92, -.12, 7)]
 hoops = [[b.verts.new(p) for p in band_at(s) + face_at(s) * o] for s, o, _ in profile]
@@ -175,7 +184,7 @@ for k, name, sgn, mid in ((FRONT, 'front', 1, (41.5, 43)), (BACK, 'back', -1, (1
     on = piece == k; q = Q[on].astype(float)
     if k < 2: goal = np.stack([sgn * q[:, :, 0], -q[:, :, 2]], 2).reshape(-1, 2); keys = T[on].ravel() * 2; w = np.repeat(area[on] * (np.abs(c[on, 0]) < 13) * (np.abs(c[on, 2]) < 15), 3); begin = goal
     else: # a sleeve starts as a plain tube cut open under the arm
-        d = q[:, :, 1] - SEAM_Y; r = at['out'][on]; t = np.arctan2(d, r); behind = d.mean(1) > 0; low = r.mean(1) < 0; t = np.where(low[:, None] & (np.abs(t) > 1.6), np.where(behind, 1, -1)[:, None] * np.where(np.sign(t) == np.where(behind, 1, -1)[:, None], np.abs(t), 2 * np.pi - np.abs(t)), t)
+        d = q[:, :, 1] - SEAM_Y; r = at['out'][on]; t = np.arctan2(d, r); behind = np.where(at['under'][on] < 5, at['under'][on], 0).sum(1) > 0; low = r.mean(1) < 0; t = np.where(low[:, None] & (np.abs(t) > 1.6), np.where(behind, 1, -1)[:, None] * np.where(np.sign(t) == np.where(behind, 1, -1)[:, None], np.abs(t), 2 * np.pi - np.abs(t)), t)
         begin = np.stack([sgn * t * 8.3, at['far'][on]], 2).reshape(-1, 2); goal = np.stack([sgn * d, at['far'][on]], 2).reshape(-1, 2); keys = T[on].ravel() * 2 + (behind[:, None] & (at['under'][on] == 0)).ravel(); w = np.repeat(area[on] * (r.mean(1) > 2), 3)
     _, first, id = np.unique(keys, return_index=True, return_inverse=True); id = id.reshape(-1, 3); s = unfold(q, id, begin[first]); d = s[id]; d1, d2 = d[:, 1] - d[:, 0], d[:, 2] - d[:, 0]; sg = (d1[:, 0] * d2[:, 1] - d1[:, 1] * d2[:, 0]) / 2; s = s * np.sqrt(area[on].sum() / np.abs(sg).sum())
     f = s[id].reshape(-1, 2); gc, qc = np.average(goal, 0, w), np.average(f, 0, w); U, _, V = np.linalg.svd(((f - qc) * w[:, None]).T @ (goal - gc)); s = (s - qc) @ U @ V; s += np.array(mid) - (s.min(0) + s.max(0)) / 2; u[np.repeat(on, 3)], v[np.repeat(on, 3)] = s[id].reshape(-1, 2).T
@@ -206,6 +215,7 @@ def paint(value, size): # average every sample into the picture, spilling one pi
     cell = np.clip((tx[:, 1] * size).astype(int), 1, size - 2) * size + np.clip((tx[:, 0] * size).astype(int), 1, size - 2); return [np.bincount(cell, q, size * size).reshape(size, size) for q in (None, value)]
 hits, total = paint(tone, W); near = [sum(np.roll(a, (m, n), (0, 1)) for m in (-1, 0, 1) for n in (-1, 0, 1)) for a in (hits, total)]; pic = np.where(hits > 0, total / np.maximum(hits, 1), np.where(near[0] > 0, near[1] / np.maximum(near[0], 1), .8))
 n = mix(N[T]); lit = 1 + FOLDS * streaks(spot, unit(n), 2) * smooth(edge, 2.6, 5) * smooth(d2, .8, 2.5) * smooth(d1, .5, 1.6); print('photo folds', np.quantile(lit, [.02, .5, .98]).round(3))
+past = np.abs(spot[:, 0]) - 21.5; lit *= 1 - .5 * np.abs(n[:, 1]) ** .5 * smooth(np.abs(n[:, 1]), .2, .5) * (1 - smooth(spot[:, 2], 26, 32)) * smooth(spot[:, 2], 10, 15) * smooth(past, 0, .25) * np.exp(-np.maximum(past, 0) / .8) # the shade under that fold
 hits, total = [blur(a, 1) for a in paint(lit, 1024)]; pic = pic * blur(np.where(hits > 1e-3, total / np.maximum(hits, 1e-3), 1).repeat(4, 0).repeat(4, 1), 3)
 px = np.ones((W * W, 4), np.float32); px[:, :3] = pic.reshape(-1, 1); d = bpy.data.images.new('detail', W, W); d.colorspace_settings.name = 'Non-Color'; d.pixels.foreach_set(px.ravel()); d.filepath_raw = OUT + 'tee-scan.jpg'; d.file_format = 'JPEG'; d.save(quality=94); print('done')
 if '--look' in sys.argv: exec(open(sys.argv[-1]).read())
