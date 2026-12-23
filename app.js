@@ -19,12 +19,12 @@ const cuts = { front: fold(41.5, [0, 12], [8, 11.5, 18, 3.5], [21, 3.2], [31, 6.
 // places: centre (cm on the pattern) and default width (cm). views: camera position, target.
 const CM = 165, whole = c => Object.fromEntries(Object.entries(c).map(([k, poly]) => [k, { poly }])) // CM: the whole print sheet
 const GARMENTS = {
-  scan: { name: 'هودي', mesh: scan, detail: scanDetail, pieces: { ...whole(cuts), pocket: { poly: [[27.3, 51.7], [56.6, 51.7], [62, 67.5], [59.7, 80], [24.3, 80], [21.7, 67.5]] } }, ribs: [['أسورة يمين', 17.5, 146.5, 21, 7], ['أسورة شمال', 69.5, 146.5, 21, 7], ['أستك الوسط', 3, 157, 101, 7]],
+  scan: { name: 'هودي', cloth: 'fleece', mesh: scan, detail: scanDetail, pieces: { ...whole(cuts), pocket: { poly: [[27.3, 51.7], [56.6, 51.7], [62, 67.5], [59.7, 80], [24.3, 80], [21.7, 67.5]] } }, ribs: [['أسورة يمين', 17.5, 146.5, 21, 7], ['أسورة شمال', 69.5, 146.5, 21, 7], ['أستك الوسط', 3, 157, 101, 7]],
     places: { front: ['الصدر', 41.5, 29.5, 30], back: ['الضهر', 123, 48.5, 32], sleeveL: ['الكم اليمين', 28, 108, 12], sleeveR: ['الكم الشمال', 80, 108, 12], hoodL: ['الكابيشو يمين', 135, 102, 12], hoodR: ['الكابيشو شمال', 137, 137, 12], pocket: ['الجيب', 41.5, 66, 16] },
     zones: [[0, 0, 82, 82.3], [82, 0, 165, 82.3], [0, 82.3, 56, 165], [56, 82.3, 107, 165], [107, 82.3, 165, 117], [107, 117, 165, 165]], // a print stays on the piece its middle is on
     neck: 'الكابيشو',
     views: { front: [0, 4, 200, 0, 0, 0], angle: [92, 11, 184, 0, 0, 0], back: [0, 4, -200, 0, 0, 0], sleeve: [222, 14, 62, 4, 0, 0], collar: [-40, 62, 98, 0, 28, 2] } },
-  shirt: { name: 'تيشيرت', mesh: tee, detail: teeDetail, pieces: whole(teeCuts), ribs: [['الياقة', 57, 148, 51, 3.5]],
+  shirt: { name: 'تيشيرت', cloth: 'cotton', mesh: tee, detail: teeDetail, pieces: whole(teeCuts), ribs: [['الياقة', 57, 148, 51, 3.5]],
     places: { front: ['الصدر', 41.2, 34, 32], back: ['الضهر', 123.2, 32, 34], sleeveL: ['الكم اليمين', 40, 118, 14], sleeveR: ['الكم الشمال', 122, 118, 14] },
     zones: [[0, 0, 82.5, 95], [82.5, 0, 165, 95], [0, 95, 81, 165], [81, 95, 165, 165]],
     neck: 'الرقبة',
@@ -96,11 +96,11 @@ function paintCloth() {
 function look(v) { const [x, y, z, a, b, c] = g.views[v]; camera.position.set(x, y, z); orbit.target.set(a, b, c); orbit.update() }
 const nearest = (l, P) => Object.keys(P).reduce((a, b) => Math.hypot(l.x - P[a][1], l.y - P[a][2]) <= Math.hypot(l.x - P[b][1], l.y - P[b][2]) ? a : b)
 // Switching garment keeps each print at the same spot of the same piece; prints on a piece the other one lacks wait for its return
-let parked = { scan: [], shirt: [] }
+let parked = { scan: [], shirt: [] }, picked = false // picked: the cloth was chosen by hand or came with a saved project
 function wear(next) {
   const old = g.places, was = sel(), to = GARMENTS[next].places, keep = []
   for (const l of state.layers) { const k = nearest(l, old); if (to[k]) { l.x += to[k][1] - old[k][1]; l.y += to[k][2] - old[k][2]; keep.push(l) } else parked[kind].push(l) }
-  state.layers = [...keep, ...parked[next]]; parked[next] = []; state.sel = state.layers.indexOf(was); dress(next)
+  state.layers = [...keep, ...parked[next]]; parked[next] = []; state.sel = state.layers.indexOf(was); if (!picked) state.material = GARMENTS[next].cloth; dress(next)
 }
 function dress(next) {
   kind = next; g = GARMENTS[kind]; $('kind').value = kind; outer.geometry = g.shape; detail.value = g.map; eyelets.visible = kind === 'scan'; document.querySelector('[data-view=collar]').textContent = g.neck
@@ -261,7 +261,7 @@ addEventListener('keydown', e => { if (!(e.metaKey || e.ctrlKey) || e.key.toLowe
 const SW = ['#ffffff', '#efe6d4', '#1b1b1b', '#26344d', '#2f6f94', '#3f7a55', '#7b8b5c', '#7c2230', '#c9a227', '#e3a7a0', '#a9bfd0', '#8a8f94']
 $('swatches').append(...SW.map(c => { const b = btn('', 'لون ' + c, () => { state.color = c; update() }); b.style.background = c; b.dataset.color = c; return b }))
 $('material').append(...Object.entries(MATERIALS).map(([k, m]) => new Option(m.name, k))); $('scene').append(...Object.entries(SCENES).map(([k, n]) => new Option(n, k)))
-for (const k of ['color', 'bg', 'scene', 'material']) $(k).oninput = e => { state[k] = e.target.value; update() }
+for (const k of ['color', 'bg', 'scene', 'material']) $(k).oninput = e => { state[k] = e.target.value; if (k === 'material') picked = true; update() }
 for (const k of ['gain', 'wrinkles', 'texture']) $(k).oninput = e => { state[k] = +e.target.value; update() }
 $('side').onclick = () => { state.side *= -1; update() }
 $('match').onclick = () => { const c = new THREE.Color(state.color), h = c.getHSL({}); state.bg = '#' + c.setHSL(h.h, Math.min(.32, h.s * .6), .6).getHexString(); update() }
@@ -324,7 +324,7 @@ $('open').onchange = async e => {
     const was = FORMER[d.kind]; if (d.app !== 'mockup' || !was && !GARMENTS[d.kind] || !hex(r.color) || !hex(r.bg) || !SCENES[r.scene] || !MATERIALS[r.material] || !d.pics.every(p => /^data:image\//.test(p))) throw 0
     const pics = await Promise.all(d.pics.map(load)), unpack = L => L.map(l => { const q = { name: String(l.name), x: num(l.x, -200, 400), y: num(l.y, -200, 400), w: num(l.w, .1, 400), rot: num(l.rot, -360, 360), alpha: num(l.alpha, 0, 1), flip: !!l.flip, hidden: !!l.hidden, vector: !!l.vector }; if (l.text) { if (!FONTS[l.font] || !hex(l.ink)) throw 0; Object.assign(q, { text: String(l.text), font: l.font, ink: l.ink }); q.img = lettering(q) } else if (!(q.img = pics[l.pic])) throw 0; q.ratio = high(q.img) / wide(q.img); return q })
     const layers = unpack(d.layers), kind = was?.to ?? d.kind, P = GARMENTS[kind].places, wait = { scan: unpack(d.parked?.scan ?? []), shirt: unpack(d.parked?.shirt ?? []) }; if (was) { for (const l of layers) { const k = nearest(l, Object.fromEntries(Object.entries(was).slice(1).map(([n, p]) => [n, [n, ...p]]))), to = P[k] ?? P.front; l.x += to[1] - was[k][0]; l.y += to[2] - was[k][1] } layers.push(...wait[kind]); wait[kind] = [] }
-    restore({ kind, parked: wait, rest: { color: r.color, bg: r.bg, scene: r.scene, material: r.material, side: r.side > 0 ? 1 : -1, gain: num(r.gain, .5, 2), wrinkles: num(r.wrinkles, 0, 1), texture: num(r.texture, 0, 1) }, layers }); commit()
+    restore({ kind, parked: wait, rest: { color: r.color, bg: r.bg, scene: r.scene, material: r.material, side: r.side > 0 ? 1 : -1, gain: num(r.gain, .5, 2), wrinkles: num(r.wrinkles, 0, 1), texture: num(r.texture, 0, 1) }, layers }); picked = true; commit()
   } catch { say('الملف ده مش مشروع سليم من البرنامج.') }
 }
 
